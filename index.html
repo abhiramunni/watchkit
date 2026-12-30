@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WatchKit — Is Your Watch Keeping Honest Time?</title>
+<meta name="description" content="Measure your mechanical watch's drift in seconds per day, plan servicing, track your collection and learn honest watch care. Free, no signup, works offline in your browser.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650;9..144,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#faf3e7;--paper2:#f3e7d3;--ink:#2b1d12;--ink2:#5d4630;--bronze:#a06a2c;--amber:#d99a3d;--gold:#c9a24b;--terra:#b9552f;--card:#fffaf0;--line:#e2cfb2;--good:#5f7a3a;--warn:#b9552f;--shadow:0 18px 45px rgba(74,45,18,.16);--r:20px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.55;overflow-x:hidden}
+h1,h2,h3,.serif{font-family:Fraunces,Georgia,serif;line-height:1.08}
+button{font:inherit;cursor:pointer}
+input,select{font:inherit}
+img{max-width:100%}
+a{color:var(--terra)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:6px}
+/* intro */
+#intro{position:fixed;inset:0;z-index:90;background:radial-gradient(900px 600px at 50% 35%,#4a2f18,#1d1208 70%);color:#f7ead2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;transition:opacity .6s,visibility .6s;padding:24px}
+#intro.gone{opacity:0;visibility:hidden;pointer-events:none}
+.gear{width:110px;height:110px;animation:spin 9s linear infinite}
+.gear2{width:58px;height:58px;margin:-38px 0 0 92px;animation:spinr 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes spinr{to{transform:rotate(-360deg)}}
+#introTitle{font-size:clamp(44px,9vw,84px);font-weight:800;letter-spacing:.01em}
+#introTitle span{display:inline-block;opacity:0;transform:translateY(26px);animation:rise .7s forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+.introSub{opacity:0;animation:rise .8s .7s forwards;color:#e8cf9f;max-width:520px}
+.introBar{width:min(320px,70vw);height:4px;background:rgba(247,234,210,.2);border-radius:99px;overflow:hidden}
+.introBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--amber),var(--terra));animation:fill 3.4s linear forwards}
+@keyframes fill{to{width:100%}}
+.skipHint{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#cbb287}
+/* header */
+header{position:sticky;top:0;z-index:50;background:rgba(250,243,231,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hwrap{max-width:1180px;margin:auto;display:flex;align-items:center;gap:18px;padding:12px 20px}
+.logo{display:flex;align-items:center;gap:10px;font-family:Fraunces,serif;font-weight:800;font-size:24px;color:var(--ink);text-decoration:none}
+.logo svg{width:34px;height:34px}
+nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:var(--ink2);text-decoration:none;font-weight:600;font-size:14px;padding:8px 11px;border-radius:99px}
+nav a:hover{background:var(--paper2);color:var(--ink)}
+/* hero : dial-centred bench */
+.hero{position:relative;overflow:hidden;background:#241708;color:#f7ead2}
+.heroPhoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55;animation:ken 26s ease-in-out infinite alternate}
+@keyframes ken{from{transform:scale(1) translateX(0)}to{transform:scale(1.12) translateX(-1.5%)}}
+.heroShade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(29,18,8,.35),rgba(29,18,8,.88))}
+.heroIn{position:relative;max-width:1180px;margin:auto;padding:64px 20px 0;text-align:center}
+.eyebrow{letter-spacing:.22em;text-transform:uppercase;font-size:12px;font-weight:800;color:var(--amber)}
+.hero h1{font-size:clamp(38px,6.4vw,72px);font-weight:800;max-width:820px;margin:14px auto 14px}
+.hero p.lead{max-width:640px;margin:auto;color:#efdcba;font-size:18px}
+.dialWrap{position:relative;width:min(340px,78vw);aspect-ratio:1;margin:36px auto -70px;z-index:3}
+.dial{width:100%;height:100%;filter:drop-shadow(0 24px 40px rgba(0,0,0,.45))}
+.dialCaption{position:absolute;left:50%;transform:translateX(-50%);bottom:16%;background:rgba(43,29,18,.88);color:#f7ead2;padding:5px 14px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
+.heroCard{position:relative;z-index:4;max-width:760px;margin:0 auto;transform:translateY(46px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px 24px;display:flex;gap:22px;align-items:center;justify-content:space-between;text-align:left;flex-wrap:wrap}
+.heroCard b.big{font-family:Fraunces,serif;font-size:34px;color:var(--terra)}
+.heroCard small{display:block;color:var(--ink2);font-weight:600}
+main{max-width:1180px;margin:auto;padding:110px 20px 30px;position:relative}
+/* central spine chapters */
+.chapter{position:relative;margin:0 0 74px}
+.chapter::before{content:"";position:absolute;left:50%;top:-40px;bottom:-40px;width:2px;background:repeating-linear-gradient(180deg,var(--line) 0 8px,transparent 8px 16px);transform:translateX(-50%)}
+.chNum{position:relative;z-index:2;width:54px;height:54px;margin:0 auto 18px;border-radius:50%;background:var(--ink);color:#f7ead2;display:grid;place-items:center;font-family:Fraunces,serif;font-weight:800;font-size:20px;border:3px solid var(--gold);box-shadow:var(--shadow)}
+.chHead{text-align:center;max-width:680px;margin:0 auto 26px;position:relative;z-index:2;background:var(--paper);padding:0 14px}
+.chHead h2{font-size:clamp(28px,4.4vw,42px);font-weight:800}
+.chHead p{color:var(--ink2);margin-top:8px}
+.panel{position:relative;z-index:2;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:26px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:860px){.grid2,.grid3{grid-template-columns:1fr}nav{display:none}.heroCard{justify-content:center;text-align:center}}
+label.f{display:block;font-weight:700;font-size:14px;margin:0 0 6px}
+.help{font-size:13px;color:var(--ink2);margin-top:5px}
+.field{margin-bottom:18px}
+input[type=number],input[type=text],input[type=date],select{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fffdf7;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--terra)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:#fffdf7;padding:9px 15px;border-radius:99px;font-weight:700;color:var(--ink2);transition:.2s}
+.chip.on{background:var(--ink);color:#f7ead2;border-color:var(--ink)}
+.btn{background:var(--terra);color:#fff;border:none;padding:13px 22px;border-radius:99px;font-weight:800;transition:.2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(185,85,47,.35)}
+.btn.ghost{background:transparent;color:var(--terra);border:1.5px solid var(--terra)}
+.btn.small{padding:8px 15px;font-size:14px}
+.out{background:linear-gradient(150deg,#33200f,#4a2f18);color:#f7ead2;border-radius:16px;padding:22px}
+.out .big{font-family:Fraunces,serif;font-size:52px;font-weight:800;line-height:1}
+.out .unit{color:var(--amber);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+.verdict{display:inline-block;margin:12px 0;padding:6px 14px;border-radius:99px;font-weight:800;font-size:13px;background:var(--gold);color:#33200f}
+.verdict.bad{background:var(--terra);color:#fff}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+td,th{padding:9px 6px;border-bottom:1px solid rgba(247,234,210,.18);text-align:left;font-size:15px}
+td:last-child{text-align:right;font-weight:800}
+.meter{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--warn) 0 18%,var(--amber) 18% 38%,var(--good) 38% 62%,var(--amber) 62% 82%,var(--warn) 82% 100%);position:relative;margin:20px 0 6px}
+.meter i{position:absolute;top:-7px;width:6px;height:28px;background:var(--ink);border:2px solid #fff;border-radius:4px;transform:translateX(-50%);transition:left .5s}
+.meterScale{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);font-weight:700}
+/* movement cards */
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 8px 24px rgba(74,45,18,.08);transition:.25s}
+.mcard:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.mcard h3{font-size:21px}
+.tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;background:var(--paper2);color:var(--bronze);padding:4px 10px;border-radius:99px;margin-bottom:10px}
+.spec{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.spec b{text-align:right}
+.star{float:right;background:none;border:none;font-size:22px;color:var(--line);line-height:1}
+.star.on{color:var(--amber)}
+/* checklist */
+.check{display:flex;gap:12px;align-items:flex-start;padding:13px 4px;border-bottom:1px dashed var(--line);cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--terra);flex:none;margin-top:2px}
+.check.done span{text-decoration:line-through;color:var(--ink2)}
+.ringWrap{display:flex;align-items:center;gap:18px}
+.ring{width:92px;height:92px;flex:none}
+.ring circle{fill:none;stroke-width:10}
+.ring .bg{stroke:var(--paper2)} .ring .fg{stroke:var(--terra);stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;transition:stroke-dashoffset .5s}
+/* log */
+.logItem{display:flex;gap:14px;align-items:center;background:#fffdf7;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;flex-wrap:wrap}
+.logItem b{font-size:16px}
+.pill{font-size:12px;font-weight:800;padding:4px 11px;border-radius:99px;background:var(--paper2);color:var(--bronze)}
+.pill.due{background:var(--terra);color:#fff}
+.del{margin-left:auto;background:none;border:none;color:var(--warn);font-weight:800}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+@media(max-width:700px){.stats{grid-template-columns:1fr 1fr}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center}
+.stat b{font-family:Fraunces,serif;font-size:30px;display:block}
+.stat small{color:var(--ink2);font-weight:700}
+/* quiz + guides */
+.qopt{display:block;width:100%;text-align:left;background:#fffdf7;border:1.5px solid var(--line);border-radius:12px;padding:13px 16px;margin:8px 0;font-weight:600;transition:.2s}
+.qopt.right{background:#eef3df;border-color:var(--good)}
+.qopt.wrong{background:#fbe9e0;border-color:var(--warn)}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:12px}
+summary{font-family:Fraunces,serif;font-weight:800;font-size:19px;cursor:pointer}
+details p{margin-top:10px;color:var(--ink2)}
+.flatlay{border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);margin:0 0 74px;position:relative;z-index:2}
+.flatlay img{width:100%;height:340px;object-fit:cover;display:block;animation:ken 30s ease-in-out infinite alternate}
+footer{background:#241708;color:#e8cf9f;text-align:center;padding:44px 20px}
+footer .serif{font-size:26px;color:#f7ead2}
+/* coach */
+#coach{position:fixed;inset:0;z-index:80;background:rgba(29,18,8,.72);display:none;place-items:center;padding:20px}
+#coach.open{display:grid}
+.coachCard{background:var(--card);border-radius:22px;max-width:440px;width:100%;padding:30px;box-shadow:var(--shadow);animation:pop .35s}
+@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.97)}}
+.coachCard h3{font-size:26px;margin:8px 0}
+.coachCard p{color:var(--ink2);margin-bottom:20px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,80px);background:var(--ink);color:#f7ead2;padding:13px 22px;border-radius:99px;font-weight:700;z-index:95;transition:.4s;box-shadow:var(--shadow)}
+#toast.show{transform:translate(-50%,0)}
+.reveal{opacity:0;transform:translateY(26px);transition:.7s}
+.reveal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important;scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<div id="intro" role="button" aria-label="Skip intro" tabindex="0">
+  <div>
+    <svg class="gear" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#d99a3d" stroke-width="5"><circle cx="50" cy="50" r="26"/><circle cx="50" cy="50" r="9" fill="#d99a3d" stroke="none"/><path d="M50 6v16M50 78v16M6 50h16M78 50h16M19 19l11 11M70 70l11 11M81 19L70 30M30 70L19 81"/></g></svg>
+    <svg class="gear2" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#b9552f" stroke-width="6"><circle cx="50" cy="50" r="26"/><circle cx="50" cy="50" r="9" fill="#b9552f" stroke="none"/><path d="M50 6v16M50 78v16M6 50h16M78 50h16M19 19l11 11M70 70l11 11M81 19L70 30M30 70L19 81"/></g></svg>
+  </div>
+  <div id="introTitle" class="serif">WatchKit</div>
+  <p class="introSub">The watchmaker's bench, in your pocket. Honest time, measured.</p>
+  <div class="introBar"><i></i></div>
+  <div class="skipHint">Tap anywhere to skip</div>
+</div>
+
+<header>
+  <div class="hwrap">
+    <a class="logo" href="#top"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#a06a2c" stroke-width="7"/><path d="M50 50V28M50 50l16 10" stroke="#b9552f" stroke-width="7" stroke-linecap="round"/></svg>WatchKit</a>
+    <nav aria-label="Sections">
+      <a href="#measure">Measure</a><a href="#movements">Movements</a><a href="#service">Service</a><a href="#collection">Collection</a><a href="#quiz">Quiz</a><a href="#guides">Guides</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <img class="heroPhoto" src="watchkit-hero.webp" alt="A vintage mechanical watch on a watchmaker's bench in warm window light" onerror="this.style.display='none'">
+  <div class="heroShade"></div>
+  <div class="heroIn">
+    <div class="eyebrow">The watchmaker's bench</div>
+    <h1>Is your watch keeping honest time?</h1>
+    <p class="lead">A mechanical watch is a tiny engine. Measure how many seconds it gains or loses each day, know when it needs a service, and care for it like a watchmaker would — no signup, everything stays on your phone.</p>
+    <div class="dialWrap" aria-label="Live clock">
+      <svg class="dial" viewBox="0 0 300 300" role="img" aria-label="Analog clock showing your current time">
+        <circle cx="150" cy="150" r="146" fill="#faf3e7" stroke="#a06a2c" stroke-width="6"/>
+        <circle cx="150" cy="150" r="132" fill="none" stroke="#e2cfb2" stroke-width="2"/>
+        <g id="ticks"></g>
+        <g id="numerals" font-family="Fraunces,serif" font-weight="800" font-size="30" fill="#2b1d12" text-anchor="middle"></g>
+        <line id="hourHand" x1="150" y1="150" x2="150" y2="82" stroke="#2b1d12" stroke-width="10" stroke-linecap="round"/>
+        <line id="minHand" x1="150" y1="150" x2="150" y2="52" stroke="#5d4630" stroke-width="6" stroke-linecap="round"/>
+        <line id="secHand" x1="150" y1="172" x2="150" y2="40" stroke="#b9552f" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="150" cy="150" r="10" fill="#b9552f"/>
+      </svg>
+      <div class="dialCaption" id="dialCaption">--:--:--</div>
+    </div>
+    <div class="heroCard">
+      <div><small>YOUR WATCH DRIFTS</small><b class="big" id="heroDrift">+6.0 s/day</b></div>
+      <div><small>VERDICT</small><b id="heroVerdict">Chronometer-grade</b><small id="heroVerdictSub">Within the famous −4 / +6 seconds band.</small></div>
+      <a href="#measure"><button class="btn" type="button">Measure mine</button></a>
+    </div>
+  </div>
+</section>
+
+<main>
+  <!-- 01 finder + measure -->
+  <section class="chapter reveal" id="measure">
+    <div class="chNum">1</div>
+    <div class="chHead"><h2>First, what is on your wrist?</h2><p>Two taps and WatchKit sets up the right expectations. A quartz watch should be near-perfect; a mechanical one is allowed a little character.</p></div>
+    <div class="panel" style="margin-bottom:22px">
+      <div class="grid2">
+        <div>
+          <label class="f">What moves the hands?</label>
+          <div class="chips" id="typeChips">
+            <button class="chip on" data-type="automatic" type="button">Automatic</button>
+            <button class="chip" data-type="manual" type="button">Hand-wound</button>
+            <button class="chip" data-type="quartz" type="button">Quartz / battery</button>
+          </div>
+          <p class="help">Not sure? If the second hand sweeps smoothly, it is mechanical. If it ticks once a second, it is quartz.</p>
+        </div>
+        <div>
+          <label class="f">What worries you?</label>
+          <div class="chips" id="worryChips">
+            <button class="chip on" data-worry="fast" type="button">Runs fast</button>
+            <button class="chip" data-worry="slow" type="button">Runs slow</button>
+            <button class="chip" data-worry="stopped" type="button">It stopped</button>
+            <button class="chip" data-worry="water" type="button">Got wet</button>
+          </div>
+          <p class="help" id="finderOut">Running a little fast is the healthiest fault a mechanical watch can have — it usually just needs regulating.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="chHead"><h2>Measure the drift</h2><p>Set your watch exactly against your phone clock. A few days later, note how many seconds ahead (+) or behind (−) it is. That is all WatchKit needs.</p></div>
+    <div class="panel">
+      <div class="grid2">
+        <div>
+          <div class="field"><label class="f" for="offStart">Offset when you set it (seconds)</label>
+            <input type="number" id="offStart" value="2" step="1"><p class="help">Usually 0 if you set it perfectly. + means ahead of true time.</p></div>
+          <div class="field"><label class="f" for="offEnd">Offset now (seconds)</label>
+            <input type="number" id="offEnd" value="38" step="1"><p class="help">Compare with your phone clock, second hand to second hand.</p></div>
+          <div class="field"><label class="f" for="days">Days between the two checks: <span id="daysVal">6</span></label>
+            <input type="range" id="days" min="1" max="30" value="6"><p class="help">Longer is more honest. Six days or more smooths out one odd day.</p></div>
+          <div class="field"><label class="f" for="bph">Beat rate (from the case back or spec sheet)</label>
+            <select id="bph">
+              <option value="18000">18,000 vph — vintage / HMT-style</option>
+              <option value="21600">21,600 vph — Seiko NH35, Miyota 8215</option>
+              <option value="25200">25,200 vph — some Swiss</option>
+              <option value="28800" selected>28,800 vph — ETA 2824, Sellita SW200</option>
+              <option value="36000">36,000 vph — hi-beat</option>
+            </select><p class="help" id="bphOut">28,800 beats an hour = 4 Hz, 8 ticks every second.</p></div>
+          <div class="field"><label class="f" for="reserve">Power reserve left (hours)</label>
+            <input type="number" id="reserve" value="30" min="0" max="200"><p class="help" id="reserveOut">It should keep running for about 30 more hours off the wrist.</p></div>
+        </div>
+        <div>
+          <div class="out">
+            <div class="unit">Drift</div>
+            <div class="big" id="driftOut">+6.0</div>
+            <div class="unit">seconds per day</div>
+            <span class="verdict" id="verdictOut">Chronometer-grade</span>
+            <p id="verdictText">Within the famous −4 / +6 band that certified chronometers must meet. Enjoy it.</p>
+            <table>
+              <tr><td>After one week</td><td id="weekOut">+42 s</td></tr>
+              <tr><td>After 30 days</td><td id="monthOut">+180 s (3 min)</td></tr>
+              <tr><td>To be a full minute out</td><td id="minuteOut">10 days</td></tr>
+              <tr><td>Reset it every</td><td id="resetOut">10 days</td></tr>
+            </table>
+          </div>
+          <div class="meter" aria-hidden="true"><i id="meterPin" style="left:62%"></i></div>
+          <div class="meterScale"><span>−30 slow</span><span>−4</span><span>0</span><span>+6</span><span>+30 fast</span></div>
+          <p class="help" style="margin-top:14px">Plain words: the green middle is chronometer territory. Amber is normal for a good mechanical watch. Red means a service or demagnetising is worth it.</p>
+          <button class="btn ghost small" id="copyPlan" type="button" style="margin-top:14px">Copy my result</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 movements -->
+  <section class="chapter reveal" id="movements">
+    <div class="chNum">2</div>
+    <div class="chHead"><h2>Know the engine inside</h2><p>Twelve movements you will actually meet in India, from the humble HMT hand-wind to a Swiss workhorse. Star the ones you own. Specs are the makers' typical figures.</p></div>
+    <div class="chips" id="moveFilters" style="justify-content:center;margin-bottom:20px;position:relative;z-index:2">
+      <button class="chip on" data-filter="all" type="button">All</button>
+      <button class="chip" data-filter="automatic" type="button">Automatic</button>
+      <button class="chip" data-filter="manual" type="button">Hand-wound</button>
+      <button class="chip" data-filter="quartz" type="button">Quartz</button>
+      <button class="chip" data-filter="saved" type="button">Starred</button>
+    </div>
+    <div class="grid3" id="moveGrid" style="position:relative;z-index:2"></div>
+  </section>
+
+  <div class="flatlay reveal"><img src="watchkit-flatlay.webp" alt="Three mechanical watches with leather straps on ivory linen beside a notebook" loading="lazy" onerror="this.parentNode.style.display='none'"></div>
+
+  <!-- 03 service -->
+  <section class="chapter reveal" id="service">
+    <div class="chNum">3</div>
+    <div class="chHead"><h2>Service, before it begs</h2><p>Oils dry out even if a watch sits in a drawer. A mechanical watch wants a full service roughly every five years; a quartz wants a battery every two to three.</p></div>
+    <div class="panel">
+      <div class="grid2">
+        <div>
+          <div class="field"><label class="f" for="lastService">Last service or battery change</label>
+            <input type="date" id="lastService"><p class="help">Bought it new and never serviced? Use the purchase date.</p></div>
+          <div class="field"><label class="f" for="interval">Service interval (years)</label>
+            <select id="interval"><option value="3">3 — vintage or hard use</option><option value="5" selected>5 — standard mechanical</option><option value="7">7 — modern, lightly worn</option><option value="2">2 — quartz battery</option></select></div>
+          <div class="out">
+            <div class="unit">Next service due</div>
+            <div class="big" id="dueOut" style="font-size:38px">—</div>
+            <p id="dueText" style="margin-top:8px">Pick a date and WatchKit does the counting.</p>
+          </div>
+        </div>
+        <div>
+          <div class="ringWrap" style="margin-bottom:10px">
+            <svg class="ring" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42"/><circle class="fg" id="ringFg" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264"/></svg>
+            <div><b class="serif" style="font-size:24px" id="checkCount">0 of 8 done</b><p class="help">The pre-service checklist. Tick as you go — it is saved on this device.</p></div>
+          </div>
+          <div id="checkList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 collection -->
+  <section class="chapter reveal" id="collection">
+    <div class="chNum">4</div>
+    <div class="chHead"><h2>Your collection ledger</h2><p>One line per watch: its drift, and when it last saw daylight. WatchKit averages the drift and flags anything overdue a service.</p></div>
+    <div class="stats">
+      <div class="stat"><b id="statCount">0</b><small>Watches</small></div>
+      <div class="stat"><b id="statAvg">—</b><small>Average drift s/day</small></div>
+      <div class="stat"><b id="statBest">—</b><small>Most honest</small></div>
+      <div class="stat"><b id="statDue">0</b><small>Service overdue</small></div>
+    </div>
+    <div class="panel">
+      <div id="logList"></div>
+      <div class="grid3" style="margin-top:18px">
+        <div class="field"><label class="f" for="logName">Watch name</label><input type="text" id="logName" placeholder="e.g. HMT Janata"></div>
+        <div class="field"><label class="f" for="logDrift">Drift (s/day)</label><input type="number" id="logDrift" placeholder="e.g. +9" step="0.1"></div>
+        <div class="field"><label class="f" for="logYear">Last serviced (year)</label><input type="number" id="logYear" placeholder="e.g. 2023"></div>
+      </div>
+      <button class="btn" id="addLog" type="button">Add to ledger</button>
+      <button class="btn ghost" id="removeSamples" type="button">Remove samples</button>
+      <p class="help" style="margin-top:10px">Overdue means five or more years since the last service. Names are escaped safely — type anything.</p>
+    </div>
+  </section>
+
+  <!-- 05 quiz -->
+  <section class="chapter reveal" id="quiz">
+    <div class="chNum">5</div>
+    <div class="chHead"><h2>The bench test</h2><p>Six questions every watch owner should pass. Your best score is remembered.</p></div>
+    <div class="panel" style="max-width:720px;margin:auto">
+      <p class="help" id="quizMeta">Question 1 of 6</p>
+      <h3 id="quizQ" style="font-size:24px;margin:8px 0 14px"></h3>
+      <div id="quizOpts"></div>
+      <p id="quizWhy" style="margin-top:12px;color:var(--ink2)"></p>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:18px;flex-wrap:wrap">
+        <button class="btn" id="quizNext" type="button" disabled>Next question</button>
+        <span class="pill" id="quizScore">Score 0</span>
+        <span class="pill" id="quizBest">Best 0 / 6</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 guides -->
+  <section class="chapter reveal" id="guides">
+    <div class="chNum">6</div>
+    <div class="chHead"><h2>Honest care, in plain words</h2><p>The six things that actually keep a watch alive — including what "water resistant" really means.</p></div>
+    <div style="max-width:820px;margin:auto;position:relative;z-index:2" id="guideList"></div>
+    <div style="text-align:center;margin-top:30px;position:relative;z-index:2">
+      <button class="btn ghost" id="eraseAll" type="button">Erase everything on this device</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p class="serif">WatchKit</p>
+  <p style="margin-top:8px">Built for people who wind, wear and wonder. Your data never leaves this browser.</p>
+</footer>
+
+<div id="coach" role="dialog" aria-modal="true" aria-labelledby="coachTitle">
+  <div class="coachCard">
+    <div class="eyebrow" id="coachStep">Step 1 of 3</div>
+    <h3 id="coachTitle">Welcome to the bench</h3>
+    <p id="coachText">WatchKit measures how honest your watch is, in seconds per day.</p>
+    <button class="btn" id="coachNext" type="button">Next</button>
+    <button class="btn ghost" id="coachSkip" type="button">Skip tour</button>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmtSigned(n,d){var v=Number(n).toFixed(d===undefined?1:d);return (n>0?"+":"")+v}
+var KEY="watchkit_v1";
+var state={seenIntro:false,onboarded:false,type:"automatic",worry:"fast",starred:[],checks:[],samples:true,best:0,
+ log:[{name:"HMT Janata (sample)",drift:14,year:2020},{name:"Seiko 5 (sample)",drift:6,year:2024},{name:"Titan quartz (sample)",drift:0.2,year:2025}]};
+try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&typeof saved==="object"){for(var k in saved)state[k]=saved[k]}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2600)}
+
+/* dial */
+(function(){
+  var ticks="",nums="",i,a,x1,y1,x2,y2;
+  for(i=0;i<60;i++){a=i*Math.PI/30;var big=i%5===0;var r1=big?112:120;
+    x1=150+r1*Math.sin(a);y1=150-r1*Math.cos(a);x2=150+128*Math.sin(a);y2=150-128*Math.cos(a);
+    ticks+='<line x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" stroke="'+(big?"#a06a2c":"#d8bd8f")+'" stroke-width="'+(big?5:2)+'"/>'}
+  var roman=["XII","I","II","III","IIII","V","VI","VII","VIII","IX","X","XI"];
+  for(i=0;i<12;i++){a=i*Math.PI/6;var x=150+92*Math.sin(a),y=150-92*Math.cos(a)+10;
+    nums+='<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'">'+roman[i]+"</text>"}
+  $("ticks").innerHTML=ticks;$("numerals").innerHTML=nums;
+  function tick(){
+    var now=new Date(),ms=now.getMilliseconds(),s=now.getSeconds()+ms/1000,m=now.getMinutes()+s/60,h=(now.getHours()%12)+m/60;
+    $("secHand").setAttribute("transform","rotate("+(s*6)+" 150 150)");
+    $("minHand").setAttribute("transform","rotate("+(m*6)+" 150 150)");
+    $("hourHand").setAttribute("transform","rotate("+(h*30)+" 150 150)");
+    var pad=function(n){return (n<10?"0":"")+n};
+    $("dialCaption").textContent=pad(now.getHours())+":"+pad(now.getMinutes())+":"+pad(now.getSeconds())+" — your time, live";
+  }
+  tick();setInterval(tick,250);
+})();
+
+/* intro + coach */
+var introDone=false;
+function endIntro(){
+  if(introDone)return;introDone=true;
+  $("intro").classList.add("gone");
+  var first=!state.seenIntro;state.seenIntro=true;save();
+  if(first&&!state.onboarded){setTimeout(function(){$("coach").classList.add("open")},450)}
+}
+$("intro").addEventListener("click",endIntro);
+$("intro").addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" ")endIntro()});
+setTimeout(endIntro,state.seenIntro?900:3600);
+var coachSteps=[
+ ["Welcome to the bench","WatchKit measures how honest your watch is, in seconds per day — the way a watchmaker judges a movement."],
+ ["Two readings, one truth","Set your watch against your phone, wait a few days, and enter the offset. WatchKit turns it into drift, a verdict and a reset rhythm."],
+ ["Everything stays here","Your collection, checklist and scores live only in this browser. No account, no tracking, no uploads."]];
+var coachI=0;
+function coachShow(){
+  $("coachStep").textContent="Step "+(coachI+1)+" of 3";
+  $("coachTitle").textContent=coachSteps[coachI][0];
+  $("coachText").textContent=coachSteps[coachI][1];
+  $("coachNext").textContent=coachI===2?"Start measuring":"Next";
+}
+function coachClose(){$("coach").classList.remove("open");state.onboarded=true;save()}
+$("coachNext").addEventListener("click",function(){if(coachI<2){coachI++;coachShow()}else coachClose()});
+$("coachSkip").addEventListener("click",coachClose);
+coachShow();
+
+/* finder */
+var finderAdvice={
+ automatic:{fast:"Running a little fast is the healthiest fault a mechanical watch can have — it usually just needs regulating.",
+  slow:"Running slow often means low power or dry oils. Wear it a full day, then measure again before worrying.",
+  stopped:"Give the crown 20–30 gentle turns, then wear it. Still dead? It wants a watchmaker, not a shake.",
+  water:"Stop wearing it, do not wind it, and get it opened and dried today. Rust starts within hours."},
+ manual:{fast:"A hand-wound watch running fast is easy to regulate — a watchmaker nudges one tiny lever.",
+  slow:"Wind it fully first: a half-wound mainspring runs slow and uneven. Then measure over six days.",
+  stopped:"Wind it slowly until you feel gentle resistance — never force past it. If it still will not run, service time.",
+  water:"Do not wind a wet watch. Crown out, face down on a cloth, and straight to a watchmaker today."},
+ quartz:{fast:"A quartz watch running visibly fast is unusual — suspect a failing circuit or a wrong battery. Get it checked.",
+  slow:"Slow quartz usually means a dying battery. Replace it before it leaks and eats the movement.",
+  stopped:"Nine times out of ten it is the battery. Change it promptly; a leaked cell can kill the watch.",
+  water:"Remove the battery if you can, dry the case, and have the seals checked before wearing it again."}};
+function finderUpdate(){
+  $("finderOut").textContent=finderAdvice[state.type][state.worry];
+  document.querySelectorAll("#typeChips .chip").forEach(function(c){c.classList.toggle("on",c.dataset.type===state.type)});
+  document.querySelectorAll("#worryChips .chip").forEach(function(c){c.classList.toggle("on",c.dataset.worry===state.worry)});
+}
+$("typeChips").addEventListener("click",function(e){var b=e.target.closest(".chip");if(!b)return;state.type=b.dataset.type;save();finderUpdate();calc()});
+$("worryChips").addEventListener("click",function(e){var b=e.target.closest(".chip");if(!b)return;state.worry=b.dataset.worry;save();finderUpdate()});
+
+/* drift calculator */
+function verdictFor(drift){
+  if(state.type==="quartz"){
+    if(Math.abs(drift)<=0.5)return["Quartz-perfect","Within half a second a day — exactly what a healthy quartz should do.",false];
+    if(Math.abs(drift)<=2)return["Slightly off for quartz","More than a quartz should drift. A fresh battery is the first, cheapest test.",false];
+    return["Needs attention","That is mechanical-watch drift from a quartz movement. Have the circuit and battery checked.",true];
+  }
+  if(drift>=-4&&drift<=6)return["Chronometer-grade","Within the famous −4 / +6 band that certified chronometers must meet. Enjoy it.",false];
+  if(Math.abs(drift)<=10)return["Very healthy","Comfortably inside what good mechanical watches do. Reset it now and then and forget it.",false];
+  if(Math.abs(drift)<=20)return["Normal, could regulate","Perfectly wearable. A watchmaker can regulate it closer if the drift bothers you.",false];
+  if(drift>20)return["Fast — suspect magnetism","Suddenly fast often means magnetised (phone speakers, bag clasps). Demagnetising is quick and cheap; try that before a service.",true];
+  return["Slow — service likely","That slow usually means dry oils or low amplitude. A full service, not just regulation, is the honest fix.",true];
+}
+function calc(){
+  var start=parseFloat($("offStart").value)||0,end=parseFloat($("offEnd").value)||0;
+  var days=Math.max(1,parseFloat($("days").value)||1);
+  $("daysVal").textContent=days;
+  var drift=(end-start)/days;
+  $("driftOut").textContent=fmtSigned(drift,1);
+  var v=verdictFor(drift);
+  var vo=$("verdictOut");vo.textContent=v[0];vo.classList.toggle("bad",v[2]);
+  $("verdictText").textContent=v[1];
+  var week=drift*7,month=drift*30;
+  $("weekOut").textContent=fmtSigned(week,0)+" s";
+  $("monthOut").textContent=fmtSigned(month,0)+" s ("+fmtSigned(month/60,1).replace("+","")+" min)";
+  if(Math.abs(drift)<0.05){$("minuteOut").textContent="practically never";$("resetOut").textContent="rarely"}
+  else{var d60=Math.round(60/Math.abs(drift));$("minuteOut").textContent=d60+(d60===1?" day":" days");$("resetOut").textContent="every "+d60+(d60===1?" day":" days")}
+  var pct=Math.max(2,Math.min(98,(drift+30)/60*100));
+  $("meterPin").style.left=pct+"%";
+  $("heroDrift").textContent=fmtSigned(drift,1)+" s/day";
+  $("heroVerdict").textContent=v[0];
+  $("heroVerdictSub").textContent=v[1];
+  var bph=parseFloat($("bph").value)||28800;
+  $("bphOut").textContent=bph.toLocaleString("en-IN")+" beats an hour = "+(bph/7200)+" Hz, "+(bph/3600)+" ticks every second.";
+  var res=Math.max(0,parseFloat($("reserve").value)||0);
+  var stop=new Date(Date.now()+res*3600*1000);
+  $("reserveOut").textContent=res>0?("Off the wrist it should run until about "+stop.toLocaleString("en-IN",{weekday:"short",hour:"numeric",minute:"2-digit"})+"."):"No reserve left — wind it or wear it.";
+  return drift;
+}
+["offStart","offEnd","days","bph","reserve"].forEach(function(id){
+  $(id).addEventListener("input",calc);$(id).addEventListener("change",calc);
+});
+$("copyPlan").addEventListener("click",function(){
+  var drift=calc();
+  var text="WatchKit result: my "+state.type+" watch drifts "+fmtSigned(drift,1)+" s/day ("+$("verdictOut").textContent+"). After 30 days: "+$("monthOut").textContent+". Reset "+$("resetOut").textContent+".";
+  function done(){toast("Result copied")}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){toast(text)})}
+  else toast(text);
+});
+
+/* movements */
+var movements=[
+ ["Seiko NH35","automatic","21,600 vph","~41 h","Yes","The modder's favourite. Hacking, hand-winding, and every watchmaker on earth knows it."],
+ ["Miyota 8215","automatic","21,600 vph","~42 h","No","Citizen's workhorse in a thousand microbrands. The second hand may stutter — that is normal."],
+ ["ETA 2824-2","automatic","28,800 vph","~38 h","Yes","The Swiss standard for decades. Smooth sweep, easy parts, honest accuracy."],
+ ["Sellita SW200","automatic","28,800 vph","~38 h","Yes","ETA's twin from Sellita. Found in many Swiss and Indian-assembled watches."],
+ ["Seiko 7S26","automatic","21,600 vph","~41 h","No","The old Seiko 5 engine. No hacking, no hand-wind — just shake, wear, repeat for 20 years."],
+ ["Seiko 4R36","automatic","21,600 vph","~41 h","Yes","The 7S26 grown up: hacking and hand-winding added. Day-date versions included."],
+ ["HMT 0231","manual","18,000 vph","~40 h","No","India's own hand-wound heart, in Janatas and Pilots. Slow beat, huge charm, service it gently."],
+ ["Seagull ST1901","manual","21,600 vph","~45 h","No","A column-wheel chronograph with vintage roots. Wind daily, admire often."],
+ ["Unitas 6497","manual","18,000 vph","~46 h","No","A pocket-watch movement in a wristwatch — big, slow, beautiful through a display back."],
+ ["Miyota VK63","quartz","Meca-quartz","Battery ~3 y","—","Quartz time with a mechanical-feeling chronograph sweep. The best of both, honestly priced."],
+ ["Seiko solar V157","quartz","Solar quartz","6 months dark","—","Charges from any light. No battery changes, near-zero drift, zero fuss."],
+ ["Ronda 763","quartz","Swiss quartz","Battery ~2–3 y","—","The quiet engine in countless fashion watches. Accurate until the cell fades — then swap it fast."]];
+var moveFilter="all";
+function renderMovements(){
+  var html="";
+  movements.forEach(function(m,i){
+    if(moveFilter==="saved"&&state.starred.indexOf(i)<0)return;
+    if(moveFilter!=="all"&&moveFilter!=="saved"&&m[1]!==moveFilter)return;
+    var on=state.starred.indexOf(i)>=0;
+    html+='<article class="mcard"><button class="star'+(on?" on":"")+'" data-star="'+i+'" aria-label="Star '+esc(m[0])+'">'+(on?"★":"☆")+'</button>'
+      +'<span class="tag">'+esc(m[1])+'</span><h3>'+esc(m[0])+"</h3><p style='color:var(--ink2);margin:8px 0 12px'>"+esc(m[5])+"</p>"
+      +'<div class="spec"><span>Beat rate</span><b>'+esc(m[2])+'</b></div>'
+      +'<div class="spec"><span>Reserve / battery</span><b>'+esc(m[3])+'</b></div>'
+      +'<div class="spec"><span>Hacking seconds</span><b>'+esc(m[4])+"</b></div></article>";
+  });
+  $("moveGrid").innerHTML=html||'<p class="help">Nothing here yet — star a movement to pin it.</p>';
+}
+$("moveFilters").addEventListener("click",function(e){
+  var b=e.target.closest(".chip");if(!b)return;moveFilter=b.dataset.filter;
+  document.querySelectorAll("#moveFilters .chip").forEach(function(c){c.classList.toggle("on",c===b)});
+  renderMovements();
+});
+$("moveGrid").addEventListener("click",function(e){
+  var b=e.target.closest("[data-star]");if(!b)return;
+  var i=parseInt(b.dataset.star,10),at=state.starred.indexOf(i);
+  if(at>=0)state.starred.splice(at,1);else state.starred.push(i);
+  save();renderMovements();
+});
+
+/* service */
+var checkItems=["Photograph the watch from all sides (proof of condition)","Note the current drift from chapter 1","Ask for a written estimate before work starts","Confirm gaskets and seals will be replaced","Ask whether old parts will be returned","Agree the turnaround time in writing","On return: check timekeeping for six days","On return: confirm water-resistance test result"];
+function renderChecks(){
+  var html="";
+  checkItems.forEach(function(t,i){
+    var done=state.checks.indexOf(i)>=0;
+    html+='<label class="check'+(done?" done":"")+'"><input type="checkbox" data-check="'+i+'"'+(done?" checked":"")+'><span>'+esc(t)+"</span></label>";
+  });
+  $("checkList").innerHTML=html;
+  var n=state.checks.length;
+  $("checkCount").textContent=n+" of 8 done";
+  $("ringFg").style.strokeDashoffset=String(264-264*n/8);
+}
+$("checkList").addEventListener("change",function(e){
+  var i=parseInt(e.target.dataset.check,10);if(isNaN(i))return;
+  var at=state.checks.indexOf(i);
+  if(e.target.checked&&at<0)state.checks.push(i);
+  if(!e.target.checked&&at>=0)state.checks.splice(at,1);
+  save();renderChecks();
+});
+function serviceCalc(){
+  var val=$("lastService").value;
+  if(!val){$("dueOut").textContent="—";$("dueText").textContent="Pick a date and WatchKit does the counting.";return}
+  var last=new Date(val+"T00:00:00"),years=parseFloat($("interval").value)||5;
+  var due=new Date(last);due.setFullYear(due.getFullYear()+years);
+  var days=Math.round((due-new Date())/86400000);
+  $("dueOut").textContent=due.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+  if(days<0)$("dueText").textContent="Overdue by "+Math.abs(days)+" days. Book the service — dry oils grind pivots.";
+  else if(days<90)$("dueText").textContent="Due in "+days+" days. Start asking watchmakers for estimates now.";
+  else $("dueText").textContent="Due in "+days+" days ("+(days/365).toFixed(1)+" years). Wear it and enjoy.";
+}
+$("lastService").addEventListener("change",serviceCalc);
+$("interval").addEventListener("change",serviceCalc);
+
+/* collection log */
+function renderLog(){
+  var html="",nowY=new Date().getFullYear(),due=0,sum=0,best=null;
+  state.log.forEach(function(w,i){
+    var overdue=(nowY-w.year)>=5;if(overdue)due++;
+    sum+=w.drift;if(best===null||Math.abs(w.drift)<Math.abs(best.drift))best=w;
+    html+='<div class="logItem"><b>'+esc(w.name)+'</b><span class="pill">'+fmtSigned(w.drift,1)+' s/day</span>'
+      +'<span class="pill'+(overdue?" due":"")+'">'+(overdue?"Service overdue":"Serviced "+w.year)+'</span>'
+      +'<button class="del" data-del="'+i+'" type="button">Remove</button></div>';
+  });
+  $("logList").innerHTML=html||'<p class="help">Ledger is empty. Add your first watch below.</p>';
+  $("statCount").textContent=state.log.length;
+  $("statAvg").textContent=state.log.length?fmtSigned(sum/state.log.length,1):"—";
+  $("statBest").textContent=best?best.name.replace(" (sample)",""):"—";
+  $("statDue").textContent=due;
+}
+$("addLog").addEventListener("click",function(){
+  var name=$("logName").value.trim(),drift=parseFloat($("logDrift").value),year=parseInt($("logYear").value,10);
+  if(!name){toast("Give the watch a name first");return}
+  if(isNaN(drift))drift=0;
+  if(isNaN(year))year=new Date().getFullYear();
+  state.log.push({name:name,drift:drift,year:year});save();renderLog();
+  $("logName").value="";$("logDrift").value="";$("logYear").value="";
+  toast(name+" added to the ledger");
+});
+$("logList").addEventListener("click",function(e){
+  var b=e.target.closest("[data-del]");if(!b)return;
+  state.log.splice(parseInt(b.dataset.del,10),1);save();renderLog();
+});
+$("removeSamples").addEventListener("click",function(){
+  if(!state.samples){toast("Samples already removed — your watches are safe");return}
+  state.log=state.log.filter(function(w){return w.name.indexOf("(sample)")<0});
+  state.samples=false;save();renderLog();toast("Samples removed");
+});
+
+/* quiz */
+var quiz=[
+ ["Your watch gained 36 seconds in 6 days. Its drift is…",["+36 s/day","+6 s/day","−6 s/day"],1,"36 ÷ 6 = +6 seconds a day — chronometer-grade, in fact."],
+ ["\"3 ATM / 30 m\" water resistance means…",["Safe to dive 30 metres","Splashes and rain only","Safe for swimming"],1,"The metres are lab pressure, not depth. 3 ATM = splashes. Swimming wants 10 ATM and fresh seals."],
+ ["A watch suddenly runs +40 s/day after a trip. First suspect?",["Broken mainspring","Magnetism","Low battery"],1,"Magnetised hairsprings stick together and run fast. Demagnetising takes a minute."],
+ ["When should you NOT quick-set the date?",["Morning","Between 9 pm and 3 am","On Sundays"],1,"The date mechanism is engaged then; forcing it can break teeth. Move the time to 6 first."],
+ ["28,800 vph means the balance beats…",["28,800 times a second","8 times a second","4 times a second"],1,"28,800 ÷ 3,600 = 8 beats a second — a 4 Hz balance."],
+ ["A quartz watch stops. The urgent reason to change the battery fast?",["It forgets the time","A dead cell can leak and kill the movement","The strap dries out"],1,"Leaked battery fluid corrodes the circuit. A ₹200 cell saves a movement."]];
+var qi=0,qScore=0,qAnswered=false;
+function quizShow(){
+  qAnswered=false;
+  $("quizMeta").textContent="Question "+(qi+1)+" of 6";
+  $("quizQ").textContent=quiz[qi][0];
+  $("quizWhy").textContent="";
+  $("quizNext").disabled=true;
+  $("quizNext").textContent=qi===5?"See my score":"Next question";
+  $("quizScore").textContent="Score "+qScore;
+  $("quizBest").textContent="Best "+state.best+" / 6";
+  var html="";
+  quiz[qi][1].forEach(function(o,i){html+='<button class="qopt" data-opt="'+i+'" type="button">'+esc(o)+"</button>"});
+  $("quizOpts").innerHTML=html;
+}
+$("quizOpts").addEventListener("click",function(e){
+  var b=e.target.closest("[data-opt]");if(!b||qAnswered)return;
+  qAnswered=true;
+  var pick=parseInt(b.dataset.opt,10),right=quiz[qi][2];
+  if(pick===right)qScore++;
+  document.querySelectorAll(".qopt").forEach(function(o,i){
+    if(i===right)o.classList.add("right");else if(i===pick)o.classList.add("wrong");
+  });
+  $("quizWhy").textContent=quiz[qi][3];
+  $("quizScore").textContent="Score "+qScore;
+  $("quizNext").disabled=false;
+});
+$("quizNext").addEventListener("click",function(){
+  if(qi<5){qi++;quizShow();return}
+  if(qScore>state.best){state.best=qScore;save()}
+  $("quizMeta").textContent="Bench test complete";
+  $("quizQ").textContent="You scored "+qScore+" of 6"+(qScore>=5?" — watchmaker material.":qScore>=3?" — a careful owner.":" — the guides below are for you.");
+  $("quizOpts").innerHTML="";$("quizWhy").textContent="";
+  $("quizBest").textContent="Best "+state.best+" / 6";
+  $("quizNext").textContent="Play again";qi=-1;
+  $("quizNext").onclick=function(){qi=0;qScore=0;$("quizNext").onclick=null;quizShow()};
+});
+
+/* guides */
+var guides=[
+ ["Water resistance, honestly","3 ATM (30 m) means splashes and rain. 5 ATM (50 m) means careful swimming at best. 10 ATM (100 m) means swimming and snorkelling. 20 ATM (200 m) means diving. The number is static lab pressure on a new watch — old gaskets, a knocked crown or hot shower steam defeat it. Have seals checked yearly if you swim with it, and never press pushers underwater unless the maker says you may."],
+ ["Magnetism: the silent fast-forward","Phone speakers, tablet covers, bag clasps and laptop speakers magnetise the hairspring. Coils stick, the watch runs minutes fast. It is the most common 'fault' watchmakers see, and the fix — a demagnetiser pass — takes a minute and costs little. If your watch suddenly gains a lot, suspect magnetism before breakage."],
+ ["Winding without fear","Automatic: 20–30 crown turns from stopped, then let your wrist do the rest. Hand-wound: wind daily at the same time, slowly, until gentle resistance — then stop. You cannot overwind a healthy automatic (the bridle slips), but you can force a hand-wound crown past its stop. Gentle always wins."],
+ ["The date-change danger zone","Between about 9 pm and 3 am the date wheel is mid-change, gears meshed. Quick-setting the date then can strip teeth. Safe routine: move the hands to 6 o'clock (morning or evening, both safe), set the date to yesterday, then advance the time past midnight to today and set the correct time."],
+ ["Storage and rotation","Store watches dial-up, away from speakers and bathroom steam. A watch winder is optional — letting an automatic rest does it no harm; just reset it when you wear it. Leather straps hate water and sweat: rotate straps in a Kerala or Bengaluru summer, and let a worn strap dry a day before wearing again."],
+ ["Buying used in India","Meet the seller, check the crown action, date change and second-hand sweep, and ask for service history — a recent service bill is worth more than a polished case. Budget a full service into any vintage HMT or Seiko 5 unless proven done. If the price feels like a gift, check the movement through the case back before money moves."]];
+$("guideList").innerHTML=guides.map(function(g){
+  return "<details><summary>"+esc(g[0])+"</summary><p>"+esc(g[1])+"</p></details>";
+}).join("");
+
+/* erase */
+var eraseArmed=false;
+$("eraseAll").addEventListener("click",function(){
+  if(!eraseArmed){eraseArmed=true;this.textContent="Tap again to erase everything";setTimeout(function(){eraseArmed=false;$("eraseAll").textContent="Erase everything on this device"},3500);return}
+  try{localStorage.removeItem(KEY)}catch(e){}
+  state={seenIntro:true,onboarded:true,type:"automatic",worry:"fast",starred:[],checks:[],samples:false,best:0,log:[]};
+  save();finderUpdate();renderMovements();renderChecks();renderLog();qi=0;qScore=0;quizShow();
+  this.textContent="Erase everything on this device";eraseArmed=false;
+  toast("Everything erased from this device");
+});
+
+/* reveal */
+if("IntersectionObserver" in window){
+  var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting)en.target.classList.add("in")})},{threshold:.08});
+  document.querySelectorAll(".reveal").forEach(function(el){io.observe(el)});
+}else{document.querySelectorAll(".reveal").forEach(function(el){el.classList.add("in")})}
+
+/* boot */
+finderUpdate();calc();renderMovements();renderChecks();renderLog();quizShow();serviceCalc();
+</script>
+</body>
+</html>
