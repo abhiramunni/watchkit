@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://abhiramunni.github.io/watchkit/sitemap.xml
